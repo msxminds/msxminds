@@ -2527,6 +2527,21 @@ header {
     flex-wrap: wrap;
 }
 
+/* Mantém as 5 redes (incluindo TikTok) em uma única linha dentro do painel */
+.social-box .social-icons {
+    gap: 8px;
+    flex-wrap: nowrap;
+}
+
+.social-box .social-btn {
+    flex: 0 1 36px;
+    width: 36px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    min-width: 0;
+    font-size: 1rem;
+}
+
 .social-btn {
     display: flex;
     align-items: center;
@@ -2577,6 +2592,13 @@ header {
     border-top-color: #ff6666;
     border-left-color: #ff3333;
     box-shadow: 0 6px 15px rgba(255, 0, 0, 0.3);
+}
+
+.social-btn.tiktok:hover {
+    background: linear-gradient(135deg, #25f4ee, #fe2c55);
+    border-top-color: #25f4ee;
+    border-left-color: #fe2c55;
+    box-shadow: 0 6px 15px rgba(254, 44, 85, 0.3);
 }
 
 .footer-bottom {
