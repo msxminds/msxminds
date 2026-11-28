@@ -185,6 +185,16 @@ function initVideoPlayer() {
                 videoModal.classList.add('active');
                 document.body.style.overflow = 'hidden';
                 videoPlayer.play().catch(() => {});
+
+                // Evento de visualização de vídeo (Pinterest WatchVideo)
+                if (window.MSXTrack) {
+                    const card = btn.closest('.ar-blog-card, .card, article');
+                    const titleEl = card ? card.querySelector('h3, h4') : null;
+                    window.MSXTrack.event('watch_video', {
+                        video_title: (titleEl && titleEl.textContent.trim()) || 'Podcast MSX Minds',
+                        video_src: videoSrc
+                    });
+                }
             }
         });
     });

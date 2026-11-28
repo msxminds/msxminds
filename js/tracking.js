@@ -7,11 +7,16 @@
    2. GA4:     "G-XXXXXXXXXX"
       Meta:    "123456789012345"  (Pixel)
       Ads:     "AW-XXXXXXXXX"     (Google Ads)
+      Pin:     "2614395978765"   (Pinterest Tag)
    3. O webhook é opcional: envie leads para n8n, Make ou Google
       Sheets (Apps Script) para centralizar os contatos.
    Enquanto os IDs estiverem vazios, nenhum script externo é
    carregado — o site funciona normalmente e os eventos ficam
    disponíveis no dataLayer e no painel local.
+   ------------------------------------------------------------
+   Todos os provedores (GA4, Meta Pixel, Google Ads e Pinterest
+   Tag) são carregados SOMENTE após o consentimento do visitante,
+   conforme a Política de Privacidade e a LGPD.
    ============================================================ */
 
 (function () {
@@ -22,6 +27,7 @@
         metaPixel: '',           // Ex.: '123456789012345'
         googleAds: '',           // Ex.: 'AW-XXXXXXXXX'
         googleAdsLeadLabel: '',  // Ex.: 'AbC-D_efG'
+        pinterest: '2614395978765', // Pinterest Tag ID
         whatsapp: '5543996680049',
         leadWebhook: '',         // Ex.: 'https://script.google.com/.../exec'
         debug: false
@@ -45,7 +51,7 @@
     }
     window.MSX_CONSENT = consentimento;
     window.MSX_ANALYTICS_CONFIGURED = Boolean(
-        cfg.ga4 || cfg.metaPixel || cfg.googleAds || cfg.googleAdsLeadLabel
+        cfg.ga4 || cfg.metaPixel || cfg.googleAds || cfg.googleAdsLeadLabel || cfg.pinterest
     );
 
     function hasConsent() {
@@ -167,6 +173,7 @@
     var ga4Carregado = false;
     var adsCarregado = false;
     var metaCarregado = false;
+    var pinterestCarregado = false;
 
     function carregarGa4() {
         if (!cfg.ga4 || ga4Carregado || !hasConsent()) return;
@@ -217,11 +224,113 @@
         window.fbq('track', 'PageView');
     }
 
+    /* ---------------- PINTEREST TAG ----------------
+       Código base oficial do Pinterest Tag.
+       Documentação: https://developers.pinterest.com/docs/track-conversions/pinterest-tag/
+       - `pintrk('load', TAG_ID)` registra a conta de anúncios.
+       - `pintrk('page')` dispara a visualização da página.
+       O `external_id` e o `em` (e-mail com hash SHA-256) são enviados
+       na função `pinterestSetUser()` para a correspondência avançada. */
+
+    /* Pixel de fallback: garante o registro mesmo quando o
+       core.js é bloqueado por extensões de navegador.
+       O parâmetro `pd[em]` recebe o e-mail com hash SHA-256
+       (nunca em claro), conforme a documentação do Enhanced Match. */
+    function pinterestPixel(url) {
+        try {
+            if (!document.body) return;
+            var pixel = document.createElement('img');
+            pixel.height = 1;
+            pixel.width = 1;
+            pixel.style.display = 'none';
+            pixel.alt = '';
+            pixel.src = url;
+            document.body.appendChild(pixel);
+        } catch (e) { /* silencioso */ }
+    }
+
+    function carregarPinterest() {
+        if (!cfg.pinterest || pinterestCarregado || !hasConsent()) return;
+        pinterestCarregado = true;
+
+        /* eslint-disable */
+        !function (e) {
+            if (!window.pintrk) {
+                window.pintrk = function () {
+                    window.pintrk.queue.push(Array.prototype.slice.call(arguments));
+                };
+                var n = window.pintrk;
+                n.queue = [], n.version = '3.0';
+                var t = document.createElement('script');
+                t.async = !0, t.src = e;
+                var r = document.getElementsByTagName('script')[0];
+                r.parentNode.insertBefore(t, r);
+            }
+        }('https://s.pinimg.com/ct/core.js');
+        /* eslint-enable */
+
+        window.pintrk('load', cfg.pinterest);
+        window.pintrk('page');
+
+        /* Código base em pixel (equivalente ao <noscript> oficial):
+           https://ct.pinterest.com/v3/?tid=ID&noscript=1 */
+        pinterestPixel('https://ct.pinterest.com/v3/?tid=' + encodeURIComponent(cfg.pinterest) +
+            '&noscript=1');
+    }
+
+    /* Correspondência avançada (Enhanced Match).
+       O e-mail é normalizado (minúsculas, sem espaços) e hasheado
+       com SHA-256 no próprio navegador — o valor em claro nunca é
+       enviado ao Pinterest. */
+    function sha256Hex(value) {
+        if (!value) return Promise.resolve('');
+        if (!window.crypto || !window.crypto.subtle || !window.TextEncoder) {
+            return Promise.resolve('');
+        }
+        return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+            .then(function (buffer) {
+                return Array.prototype.map.call(new Uint8Array(buffer), function (b) {
+                    return ('00' + b.toString(16)).slice(-2);
+                }).join('');
+            })
+            .catch(function () { return ''; });
+    }
+
+    function normalizarEmail(email) {
+        return String(email || '').trim().toLowerCase().replace(/\s+/g, '');
+    }
+
+    function pinterestSetUser(email, externalId) {
+        if (!cfg.pinterest || !window.pintrk) return Promise.resolve(false);
+
+        var emailNormalizado = normalizarEmail(email);
+        if (!emailNormalizado && !externalId) return Promise.resolve(false);
+
+        /* Ambos os valores são hasheados com SHA-256 no navegador:
+           o `em` (e-mail) e o `external_id` (código de atendimento).
+           Assim o mesmo identificador é enviado tanto pelo caminho
+           JavaScript quanto pelo pixel de fallback. */
+        return Promise.all([
+            sha256Hex(emailNormalizado),
+            sha256Hex(String(externalId || ''))
+        ]).then(function (hashes) {
+            var params = {};
+            if (hashes[0]) params.em = hashes[0];
+            if (hashes[1]) params.external_id = hashes[1];
+
+            try {
+                window.pintrk('set', params);
+            } catch (e) { /* silencioso */ }
+            return true;
+        });
+    }
+
     function carregarAnalytics() {
         if (!hasConsent()) return;
         carregarGa4();
         carregarGoogleAds();
         carregarMetaPixel();
+        carregarPinterest();
     }
 
     function setConsent(granted) {
@@ -233,7 +342,15 @@
 
         if (granted) {
             carregarAnalytics();
+            if (pinterestCarregado && window.pintrk) {
+                /* Reativa a coleta do Pinterest Tag após uma revogação. */
+                try { window.pintrk('setconsent', true); } catch (e) { /* silencioso */ }
+            }
             enviarPageView();
+        } else if (pinterestCarregado && window.pintrk) {
+            /* Revogação: o Pinterest Tag interrompe os eventos e limpa
+               o armazenamento local (first-party cookies/localStorage). */
+            try { window.pintrk('setconsent', false); } catch (e) { /* silencioso */ }
         }
 
         event('consent_updated', { consent: consentimento });
@@ -242,7 +359,97 @@
     carregarAnalytics();
 
     /* ---------------- EVENTOS ---------------- */
-    function event(name, data) {
+
+    /* Mapeamento dos eventos internos para os tipos padrão do
+       Pinterest Tag (PageVisit, Lead, Contact, WatchVideo...).
+       Referência: developers.pinterest.com/docs/track-conversions/pinterest-tag */
+    var PINTEREST_EVENT_MAP = {
+        page_view: 'pagevisit',
+        generate_lead: 'lead',
+        whatsapp_click: 'contact',
+        phone_click: 'contact',
+        email_click: 'contact',
+        watch_video: 'watchvideo',
+        view_offer: 'viewcategory',
+        /* Evento próprio: para ser reportado, precisa ser mapeado para
+           um evento padrão em Pinterest Ads Manager → Conversions. */
+        share_click: 'share'
+    };
+
+    function pinterestEventData(name, payload) {
+        var data = {};
+        if (name === 'generate_lead') {
+            data.lead_type = payload.offer || payload.segment || 'Diagnóstico';
+            if (payload.lead_id) data.event_id = payload.lead_id;
+        } else if (name === 'watch_video') {
+            data.video_title = payload.video_title || 'Podcast MSX Minds';
+        }
+        return data;
+    }
+
+    /* Callback oficial do Pinterest Tag: informa se o evento foi
+       construído corretamente e devolve o erro encontrado. */
+    function pinterestCallback(didInit, error) {
+        if (!didInit && cfg.debug && window.console) {
+            console.warn('[MSX Track] Pinterest:', error);
+        }
+    }
+
+    function enviarPinterest(name, payload, identity) {
+        if (!cfg.pinterest || !pinterestCarregado || !window.pintrk) return;
+
+        var tipo = PINTEREST_EVENT_MAP[name];
+        if (!tipo) return;
+
+        var enviar = function () {
+            try {
+                window.pintrk('track', tipo, pinterestEventData(name, payload), pinterestCallback);
+            } catch (e) { /* silencioso */ }
+        };
+
+        /* A correspondência avançada exige que o `set` seja enviado
+           ANTES do evento, para que o e-mail hasheado seja anexado. */
+        if (identity && (identity.email || identity.externalId)) {
+            pinterestSetUser(identity.email, identity.externalId).then(function (ok) {
+                enviar();
+                if (ok && tipo === 'lead') {
+                    pinterestPixelLead(identity, payload);
+                }
+            });
+            return;
+        }
+
+        enviar();
+    }
+
+    /* Pixel de fallback para o evento de conversão, com o e-mail
+       hasheado em `pd[em]` (nunca em claro) e os dados do evento
+       em `ed[...]`, conforme o formato oficial da documentação. */
+    function pinterestPixelLead(identity, payload) {
+        try {
+            var url = 'https://ct.pinterest.com/v3/?tid=' + encodeURIComponent(cfg.pinterest) +
+                '&event=lead&noscript=1';
+
+            var dados = pinterestEventData('generate_lead', payload || {});
+            if (dados.lead_type) {
+                url += '&ed[lead_type]=' + encodeURIComponent(dados.lead_type);
+            }
+            if (dados.event_id) {
+                url += '&ed[event_id]=' + encodeURIComponent(dados.event_id);
+            }
+
+            Promise.all([
+                sha256Hex(normalizarEmail(identity.email)),
+                sha256Hex(String(identity.externalId || ''))
+            ]).then(function (hashes) {
+                if (hashes[0]) url += '&pd[em]=' + encodeURIComponent(hashes[0]);
+                if (hashes[1]) url += '&pd[external_id]=' + encodeURIComponent(hashes[1]);
+                pinterestPixel(url);
+            });
+        } catch (e) { /* silencioso */ }
+    }
+
+    function event(name, data, options) {
         if (!hasConsent()) {
             if (cfg.debug && window.console) {
                 console.info('[MSX Track] evento ignorado sem consentimento:', name);
@@ -273,6 +480,10 @@
             else if (name === 'view_offer') window.fbq('trackCustom', 'ViewOffer', payload);
             else if (name !== 'page_view') window.fbq('trackCustom', name, payload);
         }
+
+        /* A identidade (e-mail) é usada apenas pelo Pinterest e nunca
+           entra no dataLayer, no GA4 ou no Meta Pixel. */
+        enviarPinterest(name, payload, options && options.pinterest);
 
         if (cfg.debug && window.console) {
             console.info('[MSX Track]', name, payload);
@@ -316,6 +527,7 @@
             status: 'novo',
             name: '',
             phone: '',
+            email: '',
             city: '',
             segment: '',
             offer: '',
@@ -459,7 +671,18 @@
         clearLeads: clearLeads,
         saveLeads: saveLeads,
         setConsent: setConsent,
-        hasConsent: hasConsent
+        hasConsent: hasConsent,
+        /* Pinterest: correspondência avançada + eventos avulsos */
+        pinterest: {
+            loaded: function () { return pinterestCarregado; },
+            setUser: pinterestSetUser,
+            track: function (tipo, data) {
+                if (!cfg.pinterest || !pinterestCarregado || !window.pintrk) return;
+                try {
+                    window.pintrk('track', tipo, data || {});
+                } catch (e) { /* silencioso */ }
+            }
+        }
     };
 
     enviarPageView();

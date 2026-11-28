@@ -74,6 +74,7 @@ Site estático, sem build step — publicado direto do repositório.
 | **Markup** | HTML5 semântico, JSON-LD (`LocalBusiness`, `WebSite`), Open Graph, canonical, `sitemap.xml` e `robots.txt` |
 | **Estilo** | CSS3 puro, **Bootstrap 5.3.8**, Font Awesome 6.4, Google Fonts (Orbitron + Rajdhani), WebP com fallback |
 | **Script** | JavaScript vanilla, sem dependências de runtime |
+| **Mensuração** | GA4, Google Ads, Meta Pixel e **Pinterest Tag** (ID `2614395978765`), com correspondência avançada via e-mail hasheado em SHA-256 |
 | **Infra** | GitHub Pages (build *legacy* a partir de `main`), domínio próprio via `CNAME`, HTTPS forçado |
 | **Privacidade** | LGPD by design — banner de consentimento (`js/consent.js`) e rastreamento condicional (`js/tracking.js`) |
 
@@ -83,13 +84,56 @@ Site estático, sem build step — publicado direto do repositório.
 |:---|:---|
 | `js/main.js` | Comportamentos globais do site (menu, scroll, animações) |
 | `js/consent.js` | Banner de consentimento de cookies (LGPD) |
-| `js/tracking.js` | Camada de tracking (GA4, Meta Pixel, Google Ads) só após consentimento |
-| `js/leads.js` | Formulários, geração de lead e abertura do WhatsApp com mensagem pronta |
+| `js/tracking.js` | Camada de tracking (GA4, Meta Pixel, Google Ads, **Pinterest Tag**) só após consentimento |
+| `js/leads.js` | Formulários, geração de lead e abertura do WhatsApp com mensagem pronta (inclui e-mail para a correspondência avançada do Pinterest) |
 | `js/landing.js` | Landing pages de campanha (LP-SIS, LP-AGRO, LP-IND, LP-DADOS) |
 | `js/loja.js` | Catálogo e carrinho da loja |
 | `js/artigos.js` | Hub de artigos do blog |
 | `js/compartilhar.js` | Botões de compartilhamento social |
 | `js/marketing.js` | Painéis internos de marketing |
+
+---
+
+## 📌 Pinterest Tag (campanhas, público e retargeting)
+
+O **Pinterest Tag** está instalado em **todas as páginas** do site (a base code é carregada pelo `js/tracking.js`, que roda em todas as páginas). Isso permite criar públicos de visitantes do site inteiro e medir conversões das campanhas no Pinterest Ads.
+
+| Item | Valor |
+|:---|:---|
+| **Tag ID** | `2614395978765` |
+| **Base code** | `js/tracking.js` → `carregarPinterest()` (carrega `https://s.pinimg.com/ct/core.js`) |
+| **Consentimento** | Carregado **somente após** o visitante aceitar os cookies (`js/consent.js`) |
+| **Verificação de domínio** | `<meta name="p:domain_verify" content="12957552140d5d7594028ace0d297ba6" />` no `<head>` das páginas |
+| **Correspondência avançada** | `em` (e-mail) e `external_id` (código do lead), hasheados em SHA-256 no navegador |
+
+### Eventos enviados ao Pinterest
+
+| Evento interno | Evento Pinterest | Observação |
+|:---|:---|:---|
+| `page_view` | `PageVisit` | Dispara em todas as páginas |
+| `generate_lead` | `Lead` | Conversão principal — leva `lead_type` e `event_id` |
+| `whatsapp_click`, `phone_click`, `email_click` | `Contact` | Contato pelo site |
+| `watch_video` | `WatchVideo` | Podcasts do blog (`video_title`) |
+| `view_offer` | `ViewCategory` | Visualização de oferta/produto |
+| `share_click` | `share` (evento próprio) | Para reportar, mapeie para um evento padrão em **Ads Manager → Conversions → Custom events** |
+
+> ℹ️ O evento `share` é um evento customizado: o Pinterest só o contabiliza depois que ele for mapeado para um evento padrão (por exemplo, `PageVisit`) no painel do Ads Manager.
+
+### Correspondência avançada (Enhanced Match)
+
+- Os **4 formulários de lead** acceptam **e-mail opcional** (`sistemas-personalizados.html`, `automacao-industrial.html`, `automacao-rural.html`, `analise-de-dados.html`).
+- O e-mail é normalizado (minúsculas, sem espaços) e hasheado com **SHA-256 no navegador**: o valor em claro **nunca** é enviado ao Pinterest.
+- O `external_id` usa o código de atendimento do lead (ex.: `MSX-XXXX`) e também é hasheado.
+- A ordem de envio é `pintrk('set', { em, external_id })` → `pintrk('track', 'lead', ...)`, garantindo que a identidade seja anexada ao evento.
+- Fallback em pixel (`ct.pinterest.com/v3/`) para o caso de o `core.js` ser bloqueado por extensões de navegador.
+- Ao revogar o consentimento, o site chama `pintrk('setconsent', false)`, que interrompe os eventos e limpa o armazenamento local do Pinterest.
+
+### Como verificar
+
+1. Abra o site, aceite o banner de cookies e abra o **DevTools → Network**.
+2. Confirme as requisições para `s.pinimg.com/ct/core.js` e `ct.pinterest.com`.
+3. No console: `MSXTrack.pinterest.loaded()` → `true` e `MSXTrack.config.pinterest` → `2614395978765`.
+4. Em **Pinterest Ads Manager → Conversions**, o tag deve aparecer como *verified* (até 3 horas após o primeiro uso).
 
 ---
 

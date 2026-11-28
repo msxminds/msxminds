@@ -289,6 +289,7 @@
                         <li><i class="fa-solid fa-circle-check"></i> <code>ga4</code>: ID do Google Analytics 4 (<code>G-XXXXXXXXXX</code>)</li>
                         <li><i class="fa-solid fa-circle-check"></i> <code>metaPixel</code>: ID do Pixel da Meta</li>
                         <li><i class="fa-solid fa-circle-check"></i> <code>googleAds</code> e <code>googleAdsLeadLabel</code>: conversão do Google Ads</li>
+                        <li><i class="fa-solid fa-circle-check"></i> <code>pinterest</code>: ID do Pinterest Tag (já configurado: <code>2614395978765</code>)</li>
                     </ul>
                     <p>Enquanto estiverem vazios, nenhum script externo é carregado e o site continua funcionando normalmente.</p>
                 </div>
@@ -300,8 +301,14 @@
 
                 <div class="mk-card">
                     <h3>3. Eventos acompanhados</h3>
-                    <p><span class="mk-badge">page_view</span> <span class="mk-badge">view_offer</span> <span class="mk-badge">form_start</span> <span class="mk-badge green">generate_lead</span> <span class="mk-badge green">whatsapp_click</span> <span class="mk-badge purple">cta_click</span> <span class="mk-badge yellow">scroll_depth</span></p>
-                    <p style="margin-top:10px;">Todos vão para o <code>dataLayer</code>, GA4 e Meta (quando configurados). O evento <code>generate_lead</code> é a conversão principal.</p>
+                    <p><span class="mk-badge">page_view</span> <span class="mk-badge">view_offer</span> <span class="mk-badge">form_start</span> <span class="mk-badge green">generate_lead</span> <span class="mk-badge green">whatsapp_click</span> <span class="mk-badge purple">cta_click</span> <span class="mk-badge yellow">scroll_depth</span> <span class="mk-badge">watch_video</span> <span class="mk-badge">share_click</span></p>
+                    <p style="margin-top:10px;">Todos vão para o <code>dataLayer</code>, GA4, Meta e Pinterest (quando configurados). O evento <code>generate_lead</code> é a conversão principal.</p>
+                    <p style="margin-top:10px;">No Pinterest, os eventos viram <code>PageVisit</code>, <code>Lead</code>, <code>Contact</code>, <code>WatchVideo</code>, <code>ViewCategory</code> e <code>share</code>. O <code>share</code> é um evento customizado: mapeie-o para um evento padrão em <strong>Pinterest Ads Manager → Conversions → Custom events</strong> para que ele passe a ser reportado.</p>
+                </div>
+
+                <div class="mk-card">
+                    <h3>4. Pinterest Tag — correspondência avançada</h3>
+                    <p>O Pinterest Tag (<code>2614395978765</code>) já está ativo em todas as páginas, mas só carrega <strong>depois do consentimento</strong>. Os 4 formulários de lead pedem um <strong>e-mail opcional</strong>: ele é hasheado em SHA-256 no navegador e enviado ao Pinterest como <code>em</code>, junto do <code>external_id</code> (código do lead), para melhorar a atribuição das conversões vindas do Pinterest.</p>
                 </div>
 
                 <div class="mk-callout warn">

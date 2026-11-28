@@ -247,7 +247,7 @@
             if (status && lead.status !== status) return false;
             if (offer && lead.offer !== offer) return false;
             if (!term) return true;
-            var haystack = [lead.name, lead.phone, lead.city, lead.offer, lead.challenge, lead.segment]
+            var haystack = [lead.name, lead.phone, lead.email, lead.city, lead.offer, lead.challenge, lead.segment]
                 .join(' ').toLowerCase();
             return haystack.indexOf(term) > -1;
         });
@@ -285,7 +285,9 @@
 
             return '<tr data-id="' + escapeHtml(lead.id) + '">' +
                 '<td><strong>' + escapeHtml(lead.name || 'Sem nome') + '</strong><br /><span class="mk-badge">' + escapeHtml(lead.segment || lead.offer || '—') + '</span></td>' +
-                '<td><a href="' + wa + '" target="_blank" rel="noopener">' + escapeHtml(lead.phone || '—') + '</a></td>' +
+                '<td><a href="' + wa + '" target="_blank" rel="noopener">' + escapeHtml(lead.phone || '—') + '</a>' +
+                (lead.email ? '<br /><a href="mailto:' + escapeHtml(lead.email) + '" style="font-size:.75rem;">' + escapeHtml(lead.email) + '</a>' : '') +
+                '</td>' +
                 '<td>' + escapeHtml(lead.offer || '—') + '<br /><span style="color:#7286a0;font-size:.75rem;">' + escapeHtml(lead.city || '—') + '</span></td>' +
                 '<td>' + escapeHtml(source) + '<br /><span style="color:#7286a0;font-size:.72rem;">' + escapeHtml(campaign.replace(' · ', '')) + '</span></td>' +
                 '<td><select data-action="status">' + options + '</select></td>' +
@@ -390,11 +392,11 @@
                     return;
                 }
 
-                var header = ['id', 'created_at', 'name', 'phone', 'city', 'segment', 'offer', 'challenge', 'has_system', 'status', 'estimated_value', 'source', 'medium', 'campaign', 'page'];
+                var header = ['id', 'created_at', 'name', 'phone', 'email', 'city', 'segment', 'offer', 'challenge', 'has_system', 'status', 'estimated_value', 'source', 'medium', 'campaign', 'page'];
                 var lines = all.map(function (lead) {
                     var attr = lead.attribution || {};
                     return [
-                        lead.id, lead.created_at, lead.name, lead.phone, lead.city, lead.segment,
+                        lead.id, lead.created_at, lead.name, lead.phone, lead.email, lead.city, lead.segment,
                         lead.offer, lead.challenge, lead.has_system, lead.status, lead.estimated_value,
                         attr.source, attr.medium, attr.campaign, lead.page
                     ].map(function (value) {

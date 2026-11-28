@@ -28,6 +28,11 @@
         return digits.length === 10 || digits.length === 11;
     }
 
+    function validEmail(value) {
+        if (!value) return true; // campo opcional
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(value).trim());
+    }
+
     function setError(field, message) {
         if (!field) return;
         field.classList.add('has-error');
@@ -62,6 +67,7 @@
             '*Oferta:* ' + offer + (segment ? ' (' + segment + ')' : ''),
             '*Nome:* ' + lead.name,
             '*WhatsApp:* ' + lead.phone,
+            '*E-mail:* ' + (lead.email || 'não informado'),
             '*Cidade/região:* ' + lead.city,
             '*Principal desafio:* ' + lead.challenge,
             '*Já possui sistema/equipamento:* ' + lead.has_system,
@@ -106,6 +112,7 @@
 
             var nameField = form.querySelector('input[name="name"]');
             var phoneField = form.querySelector('input[name="phone"]');
+            var emailField = form.querySelector('input[name="email"]');
             var cityField = form.querySelector('input[name="city"]');
             var challengeField = form.querySelector('[name="challenge"]');
             var systemField = form.querySelector('[name="has_system"]');
@@ -118,6 +125,10 @@
             }
             if (!phoneField || !validPhone(phoneField.value)) {
                 setError(phoneField && phoneField.closest('.lp-field'), 'Informe um WhatsApp válido com DDD.');
+                valid = false;
+            }
+            if (!validEmail(emailField && emailField.value)) {
+                setError(emailField && emailField.closest('.lp-field'), 'Informe um e-mail válido.');
                 valid = false;
             }
             if (!cityField || cityField.value.trim().length < 2) {
@@ -142,6 +153,7 @@
             var lead = {
                 name: nameField.value.trim(),
                 phone: formatPhone(phoneField.value),
+                email: emailField ? emailField.value.trim() : '',
                 city: cityField.value.trim(),
                 challenge: challengeField.value,
                 has_system: systemField ? systemField.value : '',
@@ -170,6 +182,14 @@
                     city: lead.city,
                     challenge: lead.challenge,
                     form_id: form.id || 'lp-form'
+                }, {
+                    /* Correspondência avançada do Pinterest: o e-mail é
+                       hasheado com SHA-256 no navegador e nunca sai em
+                       claro. O `external_id` usa o código de atendimento. */
+                    pinterest: {
+                        email: lead.email,
+                        externalId: lead.id
+                    }
                 });
 
                 if (window.MSXTrack.config.googleAds && window.MSXTrack.config.googleAdsLeadLabel && window.gtag) {
