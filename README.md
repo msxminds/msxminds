@@ -74,7 +74,7 @@ Site estático, sem build step — publicado direto do repositório.
 | **Markup** | HTML5 semântico, JSON-LD (`LocalBusiness`, `WebSite`), Open Graph, canonical, `sitemap.xml` e `robots.txt` |
 | **Estilo** | CSS3 puro, **Bootstrap 5.3.8**, Font Awesome 6.4, Google Fonts (Orbitron + Rajdhani), WebP com fallback |
 | **Script** | JavaScript vanilla, sem dependências de runtime |
-| **Mensuração** | GA4, Google Ads, Meta Pixel e **Pinterest Tag** (ID `2614395978765`), com correspondência avançada via e-mail hasheado em SHA-256 |
+| **Mensuração** | GA4 (ID `G-6YMTXY5KGK`), Google Ads, Meta Pixel e **Pinterest Tag** (ID `2614395978765`), com correspondência avançada via e-mail hasheado em SHA-256 |
 | **Infra** | GitHub Pages (build *legacy* a partir de `main`), domínio próprio via `CNAME`, HTTPS forçado |
 | **Privacidade** | LGPD by design — banner de consentimento (`js/consent.js`) e rastreamento condicional (`js/tracking.js`) |
 

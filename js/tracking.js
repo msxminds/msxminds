@@ -4,7 +4,7 @@
    Como ativar:
    1. Preencha os IDs abaixo (ou defina window.MSX_TRACKING_CONFIG
       antes de carregar este arquivo).
-   2. GA4:     "G-XXXXXXXXXX"
+   2. GA4:     "G-6YMTXY5KGK" (já configurado)
       Meta:    "123456789012345"  (Pixel)
       Ads:     "AW-XXXXXXXXX"     (Google Ads)
       Pin:     "2614395978765"   (Pinterest Tag)
@@ -23,7 +23,7 @@
     'use strict';
 
     var CONFIG_PADRAO = {
-        ga4: '',                 // Ex.: 'G-XXXXXXXXXX'
+        ga4: 'G-6YMTXY5KGK',     // ID de medição do Google Analytics 4
         metaPixel: '',           // Ex.: '123456789012345'
         googleAds: '',           // Ex.: 'AW-XXXXXXXXX'
         googleAdsLeadLabel: '',  // Ex.: 'AbC-D_efG'
